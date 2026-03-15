@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - SFTP_HOST=sftp
+      - SFTP_PORT=22
+      - SFTP_USER=testuser
+      - SFTP_PASSWORD=testpass
+      - NEXT_PUBLIC_API_BASE_URL=http://localhost:3000
+    depends_on:
+      sftp:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - sftp-network
+
+  sftp:
+    image: atmoz/sftp
+    ports:
+      - "2222:22"
+    command: testuser:testpass:::upload
+    healthcheck:
+      test: ["CMD", "ls", "/home/testuser/upload"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sftp-network
+
+networks:
+  sftp-network:
+    driver: bridge
